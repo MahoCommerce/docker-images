@@ -10,7 +10,7 @@ This image is based on FrankenPHP and is specifically designed for deployment in
 - `latest-php8.4`, `latest-php8.3`: the newest Maho release that runs on that PHP version. Today this is **26.9.3, not 26.11.3**, because Maho 26.11 requires PHP 8.5.1 or later. These tags stay on 26.9.3 and still get the security rebuilds, until their PHP version reaches end of life (see [Support lifecycle](#support-lifecycle)). To get Maho 26.11, move to `latest` or `latest-php8.5`
 - `26.11.3-php8.5` -Trixie, MySQL + PostgreSQL + SQLite. There is no PHP 8.4 or 8.3 tag, because Maho 26.11 requires PHP 8.5.1 or later
 - `26.11.1-php8.5` -Trixie, MySQL + PostgreSQL + SQLite
-- `26.11.0-php8.5` -Trixie, MySQL + PostgreSQL + SQLite
+- `26.11.0-php8.5` -Trixie, MySQL + PostgreSQL + SQLite. **No longer rebuilt**, see [Support lifecycle](#support-lifecycle)
 - `26.9.3-php8.5`, `26.9.3-php8.4`, `26.9.3-php8.3` -Trixie, MySQL + PostgreSQL + SQLite
 - `26.9.2-php8.5`, `26.9.2-php8.4`, `26.9.2-php8.3` -Trixie, MySQL + PostgreSQL + SQLite
 - `26.9.1-php8.5`, `26.9.1-php8.4`, `26.9.1-php8.3` -Trixie, MySQL + PostgreSQL + SQLite
@@ -39,6 +39,8 @@ Every tag is periodically rebuilt so it picks up PHP and Debian security updates
 | 8.3 | 2027-12-31    |     | Trixie   | 2030-06-30    |
 | 8.4 | 2028-12-31    |     |          |               |
 | 8.5 | 2029-12-31    |     |          |               |
+
+`26.11.0-php8.5` stopped being rebuilt on 2026-12-06, before its runtime end of life. Maho 26.11.0 needs a version of `mcp/sdk` with a security advisory, and Composer refuses to install it. Move to `26.11.1-php8.5` or later.
 
 `nightly` is the exception and never reaches end of life: it always tracks `dev-main` on the current PHP and Debian, and is moved forward in place rather than retired.
 

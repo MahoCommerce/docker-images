@@ -130,6 +130,8 @@ Behaviour:
 
 Retiring a tag needs no code change; it ages out on its own. Verify these dates against upstream if a distro extends support; Debian LTS windows have shifted before.
 
+**One exception: `26.11.0-php8.5` has `eol` 2026-12-06, which is not a runtime date.** Maho 26.11.0 requires `symfony/mcp-bundle ^0.14`, which needs `mcp/sdk ^0.8.1`. The only release in that range, 0.8.1, has the security advisory PKSA-s52d-n7sx-trsg, and Composer refuses it, so `composer install` fails. The tag cannot be built again without a vulnerable package. Ignoring the advisory was rejected: the image would ship it on purpose. Its build failed in every full run from 2026-11-29, and a failed merge skips every alias of the run, `latest` included. The tag keeps its last image on Docker Hub, from before the advisory. Users move to 26.11.1 or later. Use the same fix for another release that can no longer be built safely.
+
 Note: there is no `composer.lock` in this repo, so every rebuild re-resolves the whole dependency tree rather than reproducing the previous image. Rebuilding an old tag refreshes its transitive dependencies. That is deliberate, but it means old tags are not byte-reproducible. It also only holds because the workflow builds without a layer cache; see **Build Cache** below.
 
 ### Composer Templates (`config/composer/`)
@@ -251,9 +253,11 @@ The web wizard is broken in every Maho before 26.7.5
 and published, but not tested. Testing them would fail their merge and skip
 every alias. The threshold is a numeric version compare, not a list of tags, so
 26.7.5 starts being tested the day its rows are added and nothing here needs
-editing — the same idea as `eol` retiring a tag on its own. Today nineteen rows
-qualify: the three tags each of `26.7.5`, `26.9.0`, `26.9.1`, `26.9.2` and
-`26.9.3`, the one tag each of `26.11.0`, `26.11.1` and `26.11.3`, and `nightly`.
+editing — the same idea as `eol` retiring a tag on its own. Today eighteen rows
+are built and tested: the three tags each of `26.7.5`, `26.9.0`, `26.9.1`,
+`26.9.2` and `26.9.3`, the one tag each of `26.11.1` and `26.11.3`, and
+`nightly`. `26.11.0` qualifies for the test but is past its `eol` (see
+**Support Lifecycle**).
 
 Run it locally with `./tests/image.sh <image>`; it needs docker, curl, jq, node
 and npm.
