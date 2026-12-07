@@ -156,6 +156,12 @@ The base `dunglas/frankenphp` Caddyfile serves a plain PHP application. It has n
 
 The workflow's **Set Caddyfile** step copies the template to `./Caddyfile`, or truncates that file to zero bytes for a `null` row. `COPY` cannot be skipped, so the Dockerfile installs the file only when it is non-empty. The `Caddyfile` committed at the repo root is the local-development default, exactly like the committed `composer.json`.
 
+Every template runs PHP only for the entry points `index.php`, `api.php` and `rest.php` (`@php_not_entry`). Under Apache, the `.htaccess` files of `media/`, `skin/` and `js/` turn PHP off there. Caddy does not read them, so without the rule a `.php` file uploaded under `media/` runs. The rule was added to the three templates in place, because it is a security fix and every Maho version from 25.1 has only those three PHP files in `public/`. Both regular expressions start with `(?i)`: `php_server` finds `.php` without regard to case, so a file named `x.PHP` runs, and a case-sensitive rule lets it through. `tests/image.sh` checks an upper-case file for that reason.
+
+From `26.11.caddyfile`, the rules of the `route` block are in the snippet `maho_rules`, and the `route` block of the site imports it. A site block for a second store view on a second domain imports the same snippet (README, **Web server configuration**), so it gets the same rules. The snippet is defined before `{$CADDY_EXTRA_CONFIG}`, because Caddy refuses an `import` of a snippet that it has not read yet. The name is an interface: users import it, and `MahoCommerce/mahocloud-docker-images` ships a copy of this template that the Maho Cloud control plane imports from. Do not rename it.
+
+`php_server` is after the `route` block, not inside it, in every template. Caddy runs `route` before `respond`, `abort` and `reverse_proxy`. With `php_server` inside the route, it answered every request first, and those directives in `CADDY_SERVER_EXTRA_DIRECTIVES` never ran, without any error. Caddy runs `php_server` after them, so the rewrites of the route still happen before PHP.
+
 Two traps in the template itself:
 - Caddy sorts directives by type, not by source order, so the interdependent rewrites live inside a `route` block.
 - The base image runs `--config /etc/frankenphp/Caddyfile`, a hard link to `/etc/caddy/Caddyfile`. `COPY`/`cp` breaks that link, so the install is followed by `ln -f`. Without it the copy is a silent no-op at runtime.

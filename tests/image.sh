@@ -101,8 +101,13 @@ start_container() {
         names=":80, :${PORT}"
         ports="-p ${PORT}:${PORT}"
     fi
+    # The extra directive proves that CADDY_SERVER_EXTRA_DIRECTIVES can answer a
+    # request: php_server must not sit inside the route block, which Caddy runs
+    # before respond.
     # shellcheck disable=SC2086
-    docker run -d --name "$CONTAINER" -e SERVER_NAME="$names" $ports "$IMAGE" >/dev/null
+    docker run -d --name "$CONTAINER" -e SERVER_NAME="$names" \
+        -e CADDY_SERVER_EXTRA_DIRECTIVES='respond /extra-directive-probe 418' \
+        $ports "$IMAGE" >/dev/null
     for _ in $(seq 60); do
         curl -sf -o /dev/null "${BASE}/" && return 0
         sleep 1
@@ -180,6 +185,19 @@ expect_status GET '/media/.htaccess' 404
 in_container sh -c 'mkdir -p public/media/downloadable && echo probe > public/media/downloadable/probe.pdf'
 expect_status GET '/media/downloadable/probe.pdf' 404
 expect_status TRACE '/' 405
+# PHP runs from the entry points only. Real files again, so each 404 comes from
+# @php_not_entry. php_server runs probe.PHP too, because it finds ".php"
+# without regard to case, so that check proves the rule ignores case.
+in_container sh -c 'mkdir -p public/media/wysiwyg public/skin \
+    && for f in probe.php probe.PHP probe.phtml; do echo "<?php echo 1;" > "public/media/wysiwyg/$f"; done \
+    && echo "<?php echo 1;" > public/skin/probe.php'
+expect_status GET '/media/wysiwyg/probe.php' 404
+expect_status GET '/media/wysiwyg/probe.php/x' 404
+expect_status GET '/media/wysiwyg/probe.PHP' 404
+expect_status GET '/media/wysiwyg/probe.phtml' 404
+expect_status GET '/skin/probe.php' 404
+expect_redirect '/index.php' '/install'
+expect_status GET '/extra-directive-probe' 418
 
 log "installing Maho through the web wizard"
 

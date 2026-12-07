@@ -123,17 +123,35 @@ docker exec -it maho ./maho cache:flush
 
 ## Web server configuration
 
-Tags for **Maho 26.7 and later** (`latest` and `nightly` included) ship a Maho site block at `/etc/caddy/Caddyfile` (hard-linked to `/etc/frankenphp/Caddyfile`, which is the path the container actually runs). It does four things that the plain `dunglas/frankenphp` Caddyfile does not:
+Tags for **Maho 26.7 and later** (`latest` and `nightly` included) ship a Maho site block at `/etc/caddy/Caddyfile` (hard-linked to `/etc/frankenphp/Caddyfile`, which is the path the container actually runs). It does these things, which the plain `dunglas/frankenphp` Caddyfile does not do:
 
 - routes `/api/*` to the correct entry point (`rest.php`, `api.php` or `index.php`, depending on the path)
 - denies access to hidden files, with exceptions for `/.well-known/` and `/.thumbs/`
 - denies access to backup, log and configuration files
+- denies access to `/media/customer/`, `/media/customer_address/`, `/media/downloadable/` and `/media/custom_options/`, which hold the files that customers upload and the files that customers buy
+- runs PHP only for the entry points `index.php`, `api.php` and `rest.php`, so a `.php` file uploaded under `/media/` does not run. Under Apache, the `.htaccess` files of Maho do this, but Caddy does not read them
 - on tags for **Maho 26.9 and later**, lets `.md` page URLs through, because Maho 26.9 generates a markdown version of every page for AI agents
 - answers `405` to `TRACE` and `TRACK`, and sets `X-Content-Type-Options: nosniff`
 
 Without the `/api/*` routing the storefront works and every API call returns the storefront 404 page, so do not drop these rules.
 
 To add directives without replacing the file, set the `CADDY_SERVER_EXTRA_DIRECTIVES` environment variable. To replace it, mount your own file over `/etc/frankenphp/Caddyfile`.
+
+On tags for **Maho 26.11 and later**, the Maho rules are in the snippet `maho_rules`. To serve a second store view on a second domain, add a site block for that domain with the `CADDY_EXTRA_CONFIG` environment variable, and import the snippet in a `route` block. Without the import, the second domain has none of the rules above:
+
+```caddyfile
+shop.example.fr {
+	root public/
+	encode zstd br gzip
+	route {
+		import maho_rules
+	}
+	php_server {
+		env MAGE_RUN_CODE french
+		env MAGE_RUN_TYPE store
+	}
+}
+```
 
 Do **not** add CORS headers or an `OPTIONS` preflight response to the web server. Maho answers both inside the API kernel. Set the allowed origins in **System > Configuration > Services > API > CORS Allowed Origins**.
 
